@@ -46,7 +46,7 @@ on-window-detected = [
     { if = 'test %{app-bundle-id} = ru.keepcoder.Telegram', run = 'move-node-to-workspace 9' },
 
     # Zen Browser & Safari -> 2
-    { if = 'test %{app-bundle-id} = app.zen-browser.zen && test %{window-title} ~= "Little Zen"', check-further-callbacks = false, run = ['layout floating', 'exec-and-forget bash -c "$HOME/.local/bin/aerospace-little-zen-center"'] },
+    { if = 'test %{app-bundle-id} = app.zen-browser.zen', check-further-callbacks = true, run = 'exec-and-forget bash -c "$HOME/.local/bin/aerospace-little-zen-center %{window-id}"' },
     { if = 'test %{app-bundle-id} = app.zen-browser.zen || test %{app-bundle-id} = com.apple.Safari', run = 'move-node-to-workspace 2' },
 
     # Obsidian Settings -> floating
