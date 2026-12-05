@@ -1,0 +1,39 @@
+#!/bin/bash
+# Center a Little Zen popup window on the focused monitor.
+# Called via exec-and-forget from AeroSpace on-window-detected.
+
+AEROSPACE=/opt/homebrew/bin/aerospace
+wid="$AEROSPACE_WINDOW_ID"
+
+sleep 0.3
+
+# Get monitor dimensions
+monitor_json=$($AEROSPACE list-monitors --focused --json 2>/dev/null)
+if [ -z "$monitor_json" ]; then
+    exit 0
+fi
+
+# Parse with python
+read -r mx my mw mh <<< "$(echo "$monitor_json" | python3 -c "
+import json, sys
+m = json.load(sys.stdin)
+if isinstance(m, list):
+    m = m[0]
+print(m.get('x', 0), m.get('y', 0), m.get('width', 0), m.get('height', 0))
+" 2>/dev/null)"
+
+if [ -z "$mw" ] || [ "$mw" = "0" ]; then
+    exit 0
+fi
+
+# Target size: 50% of monitor
+tw=$((mw / 2))
+th=$((mh / 2))
+
+# Center position
+tx=$((mx + (mw - tw) / 2))
+ty=$((my + (mh - th) / 2))
+
+# Resize and move via AppleScript (AeroSpace can't set absolute position)
+osascript -e "tell application \"System Events\" to tell process \"Zen\" to set position of window 1 to {$tx, $ty}" 2>/dev/null
+osascript -e "tell application \"System Events\" to tell process \"Zen\" to set size of window 1 to {$tw, $th}" 2>/dev/null
