@@ -2,21 +2,28 @@
 # Enable Float on Top for all Stickies windows.
 # Called via exec-and-forget from AeroSpace on focus-changed and on-window-detected.
 # Float on Top is a per-window toggle. We cycle through windows using AXRaise
-# with longer delays to let the menu state settle.
+# with delays to let the menu state settle.
+# A lock prevents concurrent instances from piling up on rapid focus changes.
+
+LOCK_FILE="/tmp/aerospace-stickies-raise_${UID}.lock"
+exec 200>"$LOCK_FILE"
+if ! perl -e 'use Fcntl qw(:flock); exit(flock(STDIN, LOCK_EX | LOCK_NB) ? 0 : 1)' <&200; then
+    exit 0
+fi
 
 osascript -e '
 tell application "Stickies" to activate
-delay 0.5
+delay 0.3
 tell application "System Events" to tell process "Stickies"
     set winCount to count of windows
     repeat with i from 1 to winCount
         set w to window i
         perform action "AXRaise" of w
-        delay 0.5
+        delay 0.3
         set mark to value of attribute "AXMenuItemMarkChar" of menu item "Float on Top" of menu 1 of menu bar item "Window" of menu bar 1
         if mark is missing value then
             click menu item "Float on Top" of menu 1 of menu bar item "Window" of menu bar 1
-            delay 0.5
+            delay 0.3
         end if
     end repeat
 end tell' >/dev/null 2>&1 || true
