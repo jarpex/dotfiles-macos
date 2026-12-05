@@ -777,9 +777,11 @@ def watcher_thread(tracker, stop):
 
 
 def sync_sticky_windows_from_tracker(tracker, commands, target_workspace):
-    """Moves all Stickies and Human windows to target_workspace using tracker state."""
+    """Moves all Stickies and Human windows to target_workspace."""
     if not target_workspace:
         return
+
+    # Collect from tracker state.
     with tracker.lock:
         to_move = [
             wid for wid, bundle in tracker.bundle.items()
@@ -787,6 +789,20 @@ def sync_sticky_windows_from_tracker(tracker, commands, target_workspace):
             and wid in tracker.location
             and tracker.location.get(wid) != target_workspace
         ]
+
+    # Also query AeroSpace for any sticky windows the tracker missed
+    # (e.g. windows detected before the helper started).
+    try:
+        out = commands.command("list-windows", "--all",
+                               "--format", "%{window-id} %{app-bundle-id} %{workspace}")
+        for line in out.splitlines():
+            parts = line.split()
+            if len(parts) >= 3 and parts[1] in STICKY_BUNDLES and parts[2] != target_workspace:
+                wid = int(parts[0]) if parts[0].isdigit() else parts[0]
+                if wid not in to_move:
+                    to_move.append(wid)
+    except (SocketError, OSError, ValueError):
+        pass
 
     if not to_move:
         return

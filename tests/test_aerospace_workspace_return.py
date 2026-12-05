@@ -318,6 +318,8 @@ class MockAeroSpace:
             return ""
         elif args[0] == "move-node-to-workspace":
             return ""
+        elif args[0] == "list-windows":
+            return ""
         return ""
 
 tracker26 = awr.Tracker()
@@ -330,9 +332,10 @@ tracker26.location[103] = "1"
 mock = MockAeroSpace()
 awr.sync_sticky_windows_from_tracker(tracker26, mock, "2")
 check("eval was called with batched move command",
-      len(mock.commands) == 1 and mock.commands[0][0] == "eval" and
-      "move-node-to-workspace --window-id 101 2" in mock.commands[0][2] and
-      "move-node-to-workspace --window-id 102 2" in mock.commands[0][2])
+      any(c[0] == "eval" and
+          "move-node-to-workspace --window-id 101 2" in c[2] and
+          "move-node-to-workspace --window-id 102 2" in c[2]
+          for c in mock.commands))
 
 print("test 27: sync_sticky_windows_from_tracker ignores windows already on target workspace")
 tracker27 = awr.Tracker()
@@ -342,7 +345,7 @@ tracker27.bundle[102] = "com.jarpex.human"
 tracker27.location[102] = "2"
 mock_noop = MockAeroSpace()
 awr.sync_sticky_windows_from_tracker(tracker27, mock_noop, "2")
-check("no move command issued when already on target", len(mock_noop.commands) == 0)
+check("no move command issued when already on target", not any(c[0] in ("eval", "move-node-to-workspace") for c in mock_noop.commands))
 
 print("test 28: sync_sticky_windows_from_tracker falls back if eval fails")
 tracker28 = awr.Tracker()
