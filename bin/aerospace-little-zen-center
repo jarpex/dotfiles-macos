@@ -1,39 +1,41 @@
 #!/bin/bash
 # Center a Little Zen popup window on the focused monitor.
 # Called via exec-and-forget from AeroSpace on-window-detected.
+set -euo pipefail
 
-AEROSPACE=/opt/homebrew/bin/aerospace
-wid="$AEROSPACE_WINDOW_ID"
+resolve_bin() {
+    local name="$1"
+    if command -v "$name" >/dev/null 2>&1; then
+        command -v "$name"
+    elif [ -x "/opt/homebrew/bin/$name" ]; then
+        echo "/opt/homebrew/bin/$name"
+    elif [ -x "/usr/local/bin/$name" ]; then
+        echo "/usr/local/bin/$name"
+    else
+        echo "$name"
+    fi
+}
 
-sleep 0.3
+AEROSPACE="$(resolve_bin aerospace)"
+wid="${AEROSPACE_WINDOW_ID:-${1:-}}"
+[ -z "$wid" ] && exit 0
 
-# Get monitor dimensions
-monitor_json=$($AEROSPACE list-monitors --focused --json 2>/dev/null)
-if [ -z "$monitor_json" ]; then
-    exit 0
-fi
+"$AEROSPACE" layout floating --window-id "$wid"
 
-# Parse with python
-read -r mx my mw mh <<< "$(echo "$monitor_json" | python3 -c "
-import json, sys
-m = json.load(sys.stdin)
-if isinstance(m, list):
-    m = m[0]
-print(m.get('x', 0), m.get('y', 0), m.get('width', 0), m.get('height', 0))
-" 2>/dev/null)"
-
-if [ -z "$mw" ] || [ "$mw" = "0" ]; then
-    exit 0
-fi
-
-# Target size: 50% of monitor
-tw=$((mw / 2))
-th=$((mh / 2))
-
-# Center position
-tx=$((mx + (mw - tw) / 2))
-ty=$((my + (mh - th) / 2))
-
-# Resize and move via AppleScript (AeroSpace can't set absolute position)
-osascript -e "tell application \"System Events\" to tell process \"Zen\" to set position of window 1 to {$tx, $ty}" 2>/dev/null
-osascript -e "tell application \"System Events\" to tell process \"Zen\" to set size of window 1 to {$tw, $th}" 2>/dev/null
+osascript -e '
+tell application "Finder" to set deskBounds to bounds of window of desktop
+tell application "System Events" to tell process "Zen"
+    set deskW to item 3 of deskBounds
+    set deskH to item 4 of deskBounds
+    repeat with w in windows
+        if name of w contains "Little Zen" then
+            set sz to size of w
+            set winW to item 1 of sz
+            set winH to item 2 of sz
+            set posX to (deskW - winW) div 2
+            set posY to (deskH - winH) div 2
+            set position of w to {posX, posY}
+            exit repeat
+        end if
+    end repeat
+end tell' >/dev/null 2>&1 || true
