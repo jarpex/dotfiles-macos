@@ -915,6 +915,11 @@ def subscriber_thread(tracker, wake):
                     if new_workspace is not None and new_workspace != prev_workspace:
                         if not tracker.is_bounce_pending_for(new_workspace):
                             sync_sticky_windows_from_tracker(tracker, commands, new_workspace)
+                            try:
+                                commands.command("exec-and-forget", "bash", "-c",
+                                               "$HOME/.local/bin/aerospace-stickies-raise")
+                            except (SocketError, OSError):
+                                pass
         except (SocketError, OSError, ValueError) as err:
             log("event stream dropped: %s" % err)
             time.sleep(1.0)

@@ -59,7 +59,7 @@ on-window-detected = [
     { if = 'test %{app-bundle-id} = com.apple.calculator', check-further-callbacks = false, run = 'layout floating' },
     { if = 'test %{app-bundle-id} = com.apple.systempreferences', check-further-callbacks = false, run = 'layout floating' },
     { if = 'test %{app-bundle-id} = com.apple.Passwords', check-further-callbacks = false, run = 'layout floating' },
-    { if = 'test %{app-bundle-id} = com.apple.Stickies', check-further-callbacks = false, run = 'layout floating' },
+    { if = 'test %{app-bundle-id} = com.apple.Stickies', check-further-callbacks = false, run = ['layout floating', 'exec-and-forget bash -c "$HOME/.local/bin/aerospace-stickies-raise"'] },
     { if = 'test %{app-bundle-id} = com.jarpex.human', check-further-callbacks = false, run = 'layout floating' },
     { if = 'test %{app-bundle-id} = com.apple.quicklook.QuickLookUIService', check-further-callbacks = false, run = 'layout floating' },
     { if = 'test %{app-bundle-id} = com.apple.quicklook.satellite', check-further-callbacks = false, run = 'layout floating' },
