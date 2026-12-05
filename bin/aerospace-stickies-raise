@@ -1,16 +1,22 @@
 #!/bin/bash
 # Enable Float on Top for all Stickies windows.
 # Called via exec-and-forget from AeroSpace on focus-changed and on-window-detected.
-# Float on Top is a per-window toggle. Bring All to Front, then toggle Float on Top.
+# Float on Top is a per-window toggle. We cycle through windows using AXRaise
+# and toggle Float on Top for each.
 
 osascript -e '
 tell application "Stickies" to activate
 delay 0.3
 tell application "System Events" to tell process "Stickies"
-    click menu item "Bring All to Front" of menu 1 of menu bar item "Window" of menu bar 1
-    delay 0.5
-    set mark to value of attribute "AXMenuItemMarkChar" of menu item "Float on Top" of menu 1 of menu bar item "Window" of menu bar 1
-    if mark is missing value then
-        click menu item "Float on Top" of menu 1 of menu bar item "Window" of menu bar 1
-    end if
+    set winCount to count of windows
+    repeat with i from 1 to winCount
+        set w to window i
+        perform action "AXRaise" of w
+        delay 0.2
+        set mark to value of attribute "AXMenuItemMarkChar" of menu item "Float on Top" of menu 1 of menu bar item "Window" of menu bar 1
+        if mark is missing value then
+            click menu item "Float on Top" of menu 1 of menu bar item "Window" of menu bar 1
+            delay 0.2
+        end if
+    end repeat
 end tell' >/dev/null 2>&1 || true
