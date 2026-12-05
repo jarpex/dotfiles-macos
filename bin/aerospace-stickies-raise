@@ -1,12 +1,13 @@
 #!/bin/bash
-# Raise all Stickies windows and enable Float on Top.
-# Called via exec-and-forget from AeroSpace on-window-detected.
+# Raise all Stickies windows above other windows.
+# Called via exec-and-forget from AeroSpace on focus-changed and on-window-detected.
+# Uses AXRaise to lift each window without changing focus.
 
 osascript -e '
-tell application "Stickies" to activate
-delay 0.3
 tell application "System Events" to tell process "Stickies"
-    click menu item "Bring All to Front" of menu 1 of menu bar item "Window" of menu bar 1
-    delay 0.5
-    click menu item "Float on Top" of menu 1 of menu bar item "Window" of menu bar 1
+    repeat with w in windows
+        try
+            perform action "AXRaise" of w
+        end try
+    end repeat
 end tell' >/dev/null 2>&1 || true

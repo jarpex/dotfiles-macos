@@ -888,6 +888,11 @@ def subscriber_thread(tracker, wake):
                                 pass
                 elif kind == "focus-changed":
                     tracker.window_focused(event.get("windowId"), event.get("workspace"))
+                    try:
+                        commands.command("exec-and-forget", "bash", "-c",
+                                       "$HOME/.local/bin/aerospace-stickies-raise")
+                    except (SocketError, OSError):
+                        pass
                     if event.get("windowId") is not None:
                         # Focus moved to a real window. If it moved away
                         # from an automatically moved window, that window is
