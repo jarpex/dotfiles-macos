@@ -1,12 +1,12 @@
 #!/bin/bash
-# Set all Stickies windows to Float on Top (always above other windows).
+# Raise all Stickies windows and enable Float on Top.
 # Called via exec-and-forget from AeroSpace on-window-detected.
 
 osascript -e '
 tell application "Stickies" to activate
-delay 0.1
+delay 0.3
 tell application "System Events" to tell process "Stickies"
-    try
-        click menu item "Float on Top" of menu 1 of menu bar item "Window" of menu bar 1
-    end try
+    click menu item "Bring All to Front" of menu 1 of menu bar item "Window" of menu bar 1
+    delay 0.5
+    click menu item "Float on Top" of menu 1 of menu bar item "Window" of menu bar 1
 end tell' >/dev/null 2>&1 || true
