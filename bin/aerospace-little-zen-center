@@ -1,7 +1,7 @@
 #!/bin/bash
-# Center and raise Little Zen popup windows on the focused monitor.
+# Center a Little Zen popup window on the focused monitor.
 # Called via exec-and-forget from AeroSpace on-window-detected.
-# Other Zen windows are left for the catch-all rule.
+set -euo pipefail
 
 resolve_bin() {
     local name="$1"
@@ -18,32 +18,24 @@ resolve_bin() {
 
 AEROSPACE="$(resolve_bin aerospace)"
 wid="${AEROSPACE_WINDOW_ID:-${1:-}}"
-
-# Wait for title to appear (it is None at detection time).
-title=""
-for _ in 1 2 3 4 5 6 7 8 9 10; do
-    title=$("$AEROSPACE" echo --window-id "$wid" -- '%{window-title}' 2>/dev/null || true)
-    [ -n "$title" ] && break
-    sleep 0.05
-done
-
-# Only handle Little Zen windows.
-if [[ "$title" != *"Little Zen"* ]]; then
-    exit 0
-fi
+[ -z "$wid" ] && exit 0
 
 "$AEROSPACE" layout floating --window-id "$wid"
 
-# Center first, then raise.
 osascript -e '
 tell application "Finder" to set deskBounds to bounds of window of desktop
 tell application "System Events" to tell process "Zen"
     set deskW to item 3 of deskBounds
     set deskH to item 4 of deskBounds
-    set sz to size of window 1
-    set winW to item 1 of sz
-    set winH to item 2 of sz
-    set posX to (deskW - winW) div 2
-    set posY to (deskH - winH) div 2
-    set position of window 1 to {posX, posY}
+    repeat with w in windows
+        if name of w contains "Little Zen" then
+            set sz to size of w
+            set winW to item 1 of sz
+            set winH to item 2 of sz
+            set posX to (deskW - winW) div 2
+            set posY to (deskH - winH) div 2
+            set position of w to {posX, posY}
+            exit repeat
+        end if
+    end repeat
 end tell' >/dev/null 2>&1 || true
